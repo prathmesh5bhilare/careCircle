@@ -1,0 +1,343 @@
+import React, { useEffect, useState } from 'react';
+import { Video, ShieldCheck, Send, Stethoscope } from 'lucide-react';
+import { toast } from 'sonner';
+import { Panel, Field, Dialog, split } from './Shared.jsx';
+export default function Consult({ data, api, mutate, onMember }) {
+  const [directory, setDirectory] = useState([]),
+    [rooms, setRooms] = useState([]),
+    [selected, setSelected] = useState(null),
+    [share, setShare] = useState(false),
+    [busy, setBusy] = useState(false),
+    [filters, setFilters] = useState({
+      specialty: '',
+      language: '',
+      fee: '',
+      available: false,
+    }),
+    [text, setText] = useState(''),
+    [rx, setRx] = useState(false);
+  useEffect(() => {
+    let active = true,
+      version = 0;
+    async function refresh() {
+      const n = ++version;
+      try {
+        const rows = await api('/consultations');
+        if (active && n === version) setRooms(rows);
+      } catch (e) {
+        if (active) toast.error(e.message);
+      }
+    }
+    api('/consultations/doctors')
+      .then((rows) => {
+        if (active) setDirectory(rows);
+      })
+      .catch((e) => toast.error(e.message));
+    refresh();
+    window.addEventListener('care-room-update', refresh);
+    return () => {
+      active = false;
+      window.removeEventListener('care-room-update', refresh);
+    };
+  }, [api]);
+  const room = rooms.find((r) => r._id === selected);
+  const filtered = directory.filter(
+    (d) =>
+      (!filters.specialty || d.specialty === filters.specialty) &&
+      (!filters.language || d.languages.includes(filters.language)) &&
+      (!filters.fee || d.fee <= Number(filters.fee)) &&
+      (!filters.available || d.available),
+  );
+  async function action(fn) {
+    setBusy(true);
+    try {
+      await fn();
+      setRooms(await api('/consultations'));
+    } catch (e) {
+      toast.error(e.message);
+    } finally {
+      setBusy(false);
+    }
+  }
+  function receive(e) {
+    e.preventDefault();
+    const f = Object.fromEntries(new FormData(e.currentTarget));
+    action(async () => {
+      const body = data.patient.demo
+        ? {}
+        : {
+            ...f,
+            genericSalts: split(f.salts),
+            scheduleTimes: split(f.times),
+            stockRemaining: Number(f.stock),
+            tabletsPerDose: Number(f.units),
+            lowStockThreshold: 5,
+            tabletsPerStrip: Number(f.strip),
+            verified: f.verified === 'on',
+          };
+      await mutate(
+        '/consultations/' + room._id + '/prescription',
+        'POST',
+        body,
+        'Prescription added to schedule',
+      );
+      setRx(false);
+    });
+  }
+  if (room)
+    return (
+      <div className="stack">
+        <div className="actions">
+          <button onClick={() => setSelected(null)}>
+            ← Specialist directory
+          </button>
+        </div>
+        <div className="grid-two">
+          <Panel title={room.doctorId.name}>
+            <div className="video-stage">
+              <Video size={38} />
+              <h3>Simulated consultation room</h3>
+              <p>
+                {room.doctorId.specialty} · {data.patient.name}
+              </p>
+            </div>
+            <h3>Room chat</h3>
+            <div className="room-chat" aria-live="polite">
+              {room.messages.map((m) => (
+                <p key={m._id}>
+                  <b>{m.author}</b>
+                  <br />
+                  {m.text}
+                </p>
+              ))}
+            </div>
+            <form
+              className="actions"
+              onSubmit={(e) => {
+                e.preventDefault();
+                action(async () => {
+                  await api('/consultations/' + room._id + '/messages', {
+                    method: 'POST',
+                    body: { text },
+                  });
+                  setText('');
+                });
+              }}
+            >
+              <input
+                aria-label="Room message"
+                maxLength={1500}
+                value={text}
+                onChange={(e) => setText(e.target.value)}
+              />
+              <button disabled={busy || !text.trim()}>
+                <Send size={16} />
+                Send
+              </button>
+            </form>
+          </Panel>
+          <Panel title="Shared patient brief">
+            {room.shared ? (
+              <>
+                <h3>{room.brief.name}</h3>
+                <p>
+                  Allergies ·{' '}
+                  {room.brief.allergies.join(', ') || 'None recorded'}
+                </p>
+                <p>
+                  Active tablets ·{' '}
+                  {room.brief.meds
+                    .map(
+                      (m) =>
+                        m.brandName + ' (' + m.genericSalts.join(', ') + ')',
+                    )
+                    .join(' · ') || 'None recorded'}
+                </p>
+                <h3>Recent lab reports</h3>
+                {room.brief.reports.map((r) => (
+                  <p key={r._id}>
+                    {r.name} · {r.notes}{' '}
+                    <button
+                      onClick={async () => {
+                        try {
+                          const file = await api(
+                            '/consultations/' + room._id + '/reports/' + r._id,
+                            { blob: true },
+                          );
+                          const url = URL.createObjectURL(file);
+                          Object.assign(document.createElement('a'), {
+                            href: url,
+                            download: r.name,
+                          }).click();
+                          setTimeout(() => URL.revokeObjectURL(url), 1000);
+                        } catch (e) {
+                          toast.error(e.message);
+                        }
+                      }}
+                    >
+                      Download shared report
+                    </button>
+                  </p>
+                ))}
+              </>
+            ) : (
+              <p>The patient brief is private for this visit.</p>
+            )}
+            <button
+              className="primary"
+              disabled={!!room.medicationId}
+              onClick={() => setRx(true)}
+            >
+              {room.medicationId
+                ? 'Prescription scheduled'
+                : 'Receive digital prescription'}
+            </button>
+          </Panel>
+        </div>
+        {rx && (
+          <Dialog
+            title="Review digital prescription"
+            onClose={() => setRx(false)}
+          >
+            <form className="form-stack" onSubmit={receive}>
+              {data.patient.demo ? (
+                <p>
+                  Practice tablet · sample ingredient · 10:00. This sample
+                  belongs to the fictional demo profile.
+                </p>
+              ) : (
+                <>
+                  <p>
+                    Transcribe a prescription already issued by your clinician.
+                  </p>
+                  {[
+                    ['brandName', 'Prescribed medicine'],
+                    ['salts', 'Generic salts (comma separated)'],
+                    ['dosageInstruction', 'Dose instructions'],
+                    ['visualCue', 'Spoken description'],
+                    ['times', 'Times (HH:mm, comma separated)'],
+                    ['stock', 'Tablets on hand'],
+                    ['units', 'Tablets per dose'],
+                    ['strip', 'Tablets per strip'],
+                  ].map(([name, label]) => (
+                    <Field key={name} label={label}>
+                      <input name={name} required />
+                    </Field>
+                  ))}
+                  <label>
+                    <input required type="checkbox" name="verified" /> I checked
+                    these details against the issued prescription.
+                  </label>
+                </>
+              )}
+              <button className="primary" disabled={busy}>
+                Check salts and add to schedule
+              </button>
+            </form>
+          </Dialog>
+        )}
+      </div>
+    );
+  return (
+    <div className="stack">
+      <Panel title="Book a simulated digital visit">
+        <div className="filters">
+          <Field label="Consultation for">
+            <select
+              value={data.patient._id}
+              onChange={(e) => onMember(e.target.value, '/app/consult-doctor')}
+            >
+              <option value={data.selfId}>My Health</option>
+              {data.members.map((m) => (
+                <option key={m._id} value={m._id}>
+                  {m.name}
+                </option>
+              ))}
+            </select>
+          </Field>
+          {[
+            [
+              'specialty',
+              'Specialty',
+              [...new Set(directory.map((d) => d.specialty))],
+            ],
+            ['language', 'Language', ['Marathi', 'Hindi', 'English']],
+            ['fee', 'Maximum fee (₹)', ['400', '600', '800']],
+          ].map(([key, label, choices]) => (
+            <Field key={key} label={label}>
+              <select
+                value={filters[key]}
+                onChange={(e) =>
+                  setFilters({ ...filters, [key]: e.target.value })
+                }
+              >
+                <option value="">All</option>
+                {choices.map((c) => (
+                  <option key={c}>{c}</option>
+                ))}
+              </select>
+            </Field>
+          ))}
+        </div>
+        <label className="check">
+          <input
+            type="checkbox"
+            checked={filters.available}
+            onChange={(e) =>
+              setFilters({ ...filters, available: e.target.checked })
+            }
+          />{' '}
+          Available now
+        </label>
+        <label className="check">
+          <input
+            type="checkbox"
+            checked={share}
+            onChange={(e) => setShare(e.target.checked)}
+          />{' '}
+          Share active tablets, allergies and recent lab information in this
+          room
+        </label>
+      </Panel>
+      <div className="feature-grid">
+        {filtered.map((d) => (
+          <article key={d._id}>
+            <Stethoscope />
+            <h3>{d.name}</h3>
+            <p>
+              {d.specialty} · ₹{d.fee}
+            </p>
+            <small>{d.languages.join(' · ')}</small>
+            <button
+              className="primary"
+              disabled={busy || !d.available}
+              onClick={() =>
+                action(async () => {
+                  const r = await api('/consultations', {
+                    method: 'POST',
+                    body: { doctorId: d._id, share },
+                  });
+                  setSelected(r._id);
+                })
+              }
+            >
+              {d.available ? 'Book demo visit' : 'Unavailable'}
+            </button>
+          </article>
+        ))}
+      </div>
+      {!filtered.length && <p>No specialists match these filters.</p>}
+      <Panel title="Your consultation rooms">
+        {rooms.length ? (
+          rooms.map((r) => (
+            <button key={r._id} onClick={() => setSelected(r._id)}>
+              {r.doctorId.name} · {new Date(r.createdAt).toLocaleDateString()}
+            </button>
+          ))
+        ) : (
+          <p>No visits booked for this profile.</p>
+        )}
+      </Panel>
+    </div>
+  );
+}

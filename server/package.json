@@ -1,0 +1,31 @@
+{
+  "name": "carecircle-server",
+  "version": "1.0.0",
+  "type": "module",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "dev": "node --watch server.js"
+  },
+  "dependencies": {
+    "@aws-sdk/client-s3": "^3.1185.0",
+    "bcryptjs": "^3.0.3",
+    "cors": "^2.8.5",
+    "dotenv": "^16.4.5",
+    "express": "^5.3.0",
+    "express-rate-limit": "^8.7.5",
+    "helmet": "^8.3.0",
+    "jsonwebtoken": "^9.0.3",
+    "mongoose": "^8.4.0",
+    "morgan": "^1.12.1",
+    "multer": "^2.5.0",
+    "socket.io": "^4.7.5",
+    "tesseract.js": "^5.1.0",
+    "twilio": "^5.1.0",
+    "unpdf": "^2.2.3",
+    "zod": "^4.6.7"
+  },
+  "engines": {
+    "node": "24.x"
+  }
+}
