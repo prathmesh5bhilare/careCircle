@@ -6,6 +6,7 @@ const PatientSchema = new mongoose.Schema({
   scheduleRevision:{type:Number,default:0},
   personalOwner:{type:mongoose.Schema.Types.ObjectId,index:true},relationship:String,
   trialCallNumber: String,
+  exotelCallNumber: String,
   conditions: [String],
   contacts: [{ name: String, phone: String }],
   emergencyEnabled: { type: Boolean, default: false },

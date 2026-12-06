@@ -20,6 +20,7 @@ const DoseLogSchema = new mongoose.Schema({
   callAttempt: String,
   practice: Boolean,
   trialCallAttemptedAt: Date,
+  exotelCallAttemptedAt: Date,
   lastCallSid: { type: String, default: null },
   confirmedAt: { type: Date, default: null }
 });

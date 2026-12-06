@@ -10,7 +10,8 @@ import Medication from '../models/Medication.js';
 import DoseLog from '../models/DoseLog.js';
 import { Report, Appointment } from '../models/Clinical.js';
 import { extractPrescriptionFromImage, inferSaltsFromBrand } from '../services/ocrParser.js';
-import { trialCalls, trialScheduleEnabled, callConfigured, triggerOutboundCall } from '../services/callScheduler.js';
+import { trialCalls, phoneOptInField, scheduleEnabled, callConfigured, triggerOutboundCall } from '../services/callScheduler.js';
+import { exotelMode, exotelRecorded, exotelNumber } from '../services/exotelCalls.js';
 import { calendarDay, confirmDose, ensureTodayDoseLogs, notify, nextScheduledCall } from '../services/doses.js';
 import { fileType, storeFile, readStoredFile, deleteStoredFile } from '../services/storage.js';
 import { authenticate, owner } from './auth.js';
@@ -92,7 +93,7 @@ router.get('/bootstrap', async (req, res) => {
     Report.find({ patientId: patient.id }).select('-key -storage').sort({ createdAt: -1 }),
     Appointment.find({ patientId: patient.id }).sort({ date: 1 })
   ]);
-  res.json({ family, user, patient, members, selfId:req.account.id, nextCallAt:nextScheduledCall(medications,doses,patient.timezone), medications, doses, reports, appointments, trialCalls: trialCalls() && !patient.demo, trialSchedulerAvailable: callConfigured() && process.env.ENABLE_SCHEDULED_CALLS === 'true', callingAvailable: !patient.demo && callConfigured(), scheduledCalling: !patient.demo && (!trialCalls() || trialScheduleEnabled(patient)) && callConfigured() && process.env.ENABLE_SCHEDULED_CALLS === 'true', today: calendarDay(new Date(), patient.timezone) });
+  res.json({ family, user, patient, members, selfId:req.account.id, nextCallAt:nextScheduledCall(medications,doses,patient.timezone), medications, doses, reports, appointments, trialCalls: trialCalls() && !patient.demo, exotelCalls: exotelMode() && !patient.demo, exotelRecorded: exotelRecorded(), phoneOptInAvailable: callConfigured() && process.env.ENABLE_SCHEDULED_CALLS === 'true', callingAvailable: !patient.demo && callConfigured(), scheduledCalling: !patient.demo && scheduleEnabled(patient) && callConfigured() && process.env.ENABLE_SCHEDULED_CALLS === 'true', today: calendarDay(new Date(), patient.timezone) });
 });
 
 router.put('/patient', memberEditor, async (req, res) => {
@@ -114,11 +115,13 @@ router.use(async (req, res, next) => {
 });
 
 router.post('/ai/chat', chatLimit, chat);
-router.patch('/patient/trial-calls', memberEditor, async (req, res) => {
+router.patch(['/patient/trial-calls', '/patient/scheduled-calls'], memberEditor, async (req, res) => {
   const { enabled } = z.object({ enabled: z.boolean() }).parse(req.body);
-  if (req.patient.demo || !trialCalls()) throw error(409, 'Trial calling is unavailable.');
+  const field = phoneOptInField();
+  if (req.patient.demo || !field) throw error(409, 'Call preferences are unavailable.');
+  if (enabled && exotelMode() && !exotelNumber(req.patient.phoneNumber)) throw error(422, 'Save your Indian mobile number with +91 first.');
   if (enabled && !/^\+[1-9]\d{6,14}$/.test(req.patient.phoneNumber)) throw error(422, 'Save your verified phone number with its country code in the patient profile first.');
-  req.patient.trialCallNumber = enabled ? req.patient.phoneNumber : '';
+  req.patient[field] = enabled ? req.patient.phoneNumber : '';
   await req.patient.save();
   change(req);
   res.sendStatus(204);

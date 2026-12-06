@@ -71,6 +71,21 @@ The owner controls the patient profile, public emergency card, invite codes, and
 
 [Render deploy health checks](https://render.com/docs/health-checks)
 
+#### Scheduled Exotel calls
+
+In Exotel, create a call flow with a Greeting applet followed by Hangup. Copy its flow URL and get an outbound-capable ExoPhone plus your Account SID, API Key and API Token. For a college demo, ask Exotel to confirm that your trial account can call a verified Indian test number using its outbound call API. Outbound API access may require KYC.
+
+Choose how your callers hear the reminder:
+
+- **One Marathi recording for everyone:** Add the Marathi recording in the Greeting applet. Set `EXOTEL_MESSAGE_MODE=recorded`. Use a generic demo message. No speech API key is required.
+- **Read the saved spoken description:** In the Greeting applet, choose **Read text like a robot** and enter `https://YOUR-RENDER-HOST/api/exotel/greeting`. Set `EXOTEL_MESSAGE_MODE=dynamic`, `PUBLIC_URL` to your HTTPS Render backend origin, and add `AZURE_SPEECH_KEY` and `AZURE_SPEECH_REGION` from your Azure Speech resource. CareCircle sends the spoken description to Azure to create the audio and provides Exotel a short-lived link to play it. The phone number goes to Exotel. Select Marathi on the profile and write the description in Marathi.
+
+In Render, set `CALL_PROVIDER=exotel`, `EXOTEL_ACCOUNT_SID`, `EXOTEL_API_KEY`, `EXOTEL_API_TOKEN`, `EXOTEL_CALLER_ID`, and `EXOTEL_FLOW_URL`. Set `EXOTEL_REGION=in` for Mumbai or `sg` for Singapore. Leave `ENABLE_SCHEDULED_CALLS=false` for the first live test and redeploy. Deploy the matching client to Vercel.
+
+Test **Call now** on a practice dose for your own verified +91 mobile number. After the recording plays, enable `ENABLE_SCHEDULED_CALLS=true` and redeploy. Under **Medication & IVR → Regional calls**, enable automatic calls for that profile and schedule a fresh practice reminder a few minutes ahead. The scheduler requests one Exotel call per dose. Playback leaves intake pending so a caregiver can record what actually happened. Use an always-on backend for unattended calls.
+
+[Exotel outbound call API](https://developer.exotel.com/docs/agentstream/connect-voice-ai-flow) · [Exotel dynamic greeting](https://support.exotel.com/support/solutions/articles/48285-greeting-using-dynamic-text-or-audio-from-url) · [Azure speech synthesis](https://learn.microsoft.com/en-us/azure/ai-services/speech-service/rest-text-to-speech)
+
 ### 3. Vercel frontend
 
 For an outbound trial call, set `TWILIO_CALL_MODE=trial-template` on the backend with your Twilio credentials and voice number. This mode uses Twilio's sample greeting and does not require a public voice webhook. Test **Call now (trial)** on a pending dose in a non-demo profile with your verified phone number. To automate future calls, set `ENABLE_SCHEDULED_CALLS=true`, restart the backend, then select **Automatically call this profile’s phone at medication times** under **Regional calls**. Each dose gets one trial call attempt. Use **Mark taken** to record actual intake. To use CareCircle’s Marathi prompts and keypad confirmation with a supported account, select `TWILIO_CALL_MODE=custom` and configure the public HTTPS backend origin.

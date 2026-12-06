@@ -5,47 +5,61 @@ import Medication from '../models/Medication.js';
 import Patient from '../models/Patient.js';
 import Account from '../models/Account.js';
 import { ensureTodayDoseLogs, publishDose } from './doses.js';
+import { exotelMode, exotelConfigured, exotelNumber, placeExotelCall } from './exotelCalls.js';
 
-export const trialCalls = () => process.env.TWILIO_CALL_MODE === 'trial-template';
-export const trialScheduleEnabled = patient => Boolean(patient.phoneNumber && patient.trialCallNumber === patient.phoneNumber);
-export const callConfigured = () => Boolean(process.env.TWILIO_SID && process.env.TWILIO_AUTH_TOKEN && process.env.TWILIO_VIRTUAL_NUMBER && (trialCalls() || process.env.PUBLIC_URL));
+export const trialCalls = () => !exotelMode() && process.env.TWILIO_CALL_MODE === 'trial-template';
+export const phoneOptInField = () => exotelMode() ? 'exotelCallNumber' : trialCalls() ? 'trialCallNumber' : null;
+const attemptField = () => exotelMode() ? 'exotelCallAttemptedAt' : trialCalls() ? 'trialCallAttemptedAt' : null;
+export const scheduleEnabled = patient => {
+  const field = phoneOptInField();
+  return !field || Boolean(patient.phoneNumber && patient[field] === patient.phoneNumber);
+};
+export const callConfigured = () => exotelMode() ? exotelConfigured() :
+  Boolean(process.env.TWILIO_SID && process.env.TWILIO_AUTH_TOKEN && process.env.TWILIO_VIRTUAL_NUMBER && (trialCalls() || process.env.PUBLIC_URL));
 export const voiceUrl = (route, dose) => new URL('/api/voice/' + route + '?doseId=' + dose.id + '&attempt=' + dose.callAttempt, process.env.PUBLIC_URL).href;
 
 export async function triggerOutboundCall(dose, io, { scheduled = false } = {}) {
   if (!callConfigured()) throw Object.assign(new Error('Live calling is unavailable. Use the simulator.'), { status: 503 });
   const [patient, medication] = await Promise.all([Patient.findById(dose.patientId), Medication.findById(dose.medicationId)]);
   if (patient?.demo || !patient?.phoneNumber || !medication?.isActive || !await Account.exists({ familyId: patient.familyId, role: 'OWNER' })) throw Object.assign(new Error('An active medication and patient phone number are required.'), { status: 409 });
-  const trial = trialCalls();
-  if (trial && scheduled && !trialScheduleEnabled(patient)) return;
+  if (scheduled && !scheduleEnabled(patient)) return;
+  if (exotelMode() && !exotelNumber(patient.phoneNumber)) throw Object.assign(new Error('Exotel requires an Indian mobile number starting with +91.'), { status: 422 });
+  const once = attemptField();
   const claimed = await DoseLog.findOneAndUpdate({
-    ...(trial ? { trialCallAttemptedAt: null } : {}),
+    ...(once && { [once]: null }),
     _id: dose.id, status: { $in: ['PENDING', 'CALLING'] }, attemptCount: { $lt: 3 },
     $or: [{ nextRetryAt: null }, { nextRetryAt: { $lte: new Date() } }]
-  }, { $set: { ...(trial ? { trialCallAttemptedAt: new Date() } : {}), status: 'CALLING', nextRetryAt: new Date(Date.now() + 900_000), callAttempt: randomUUID() }, $inc: { attemptCount: 1 } }, { new: true });
+  }, { $set: { ...(once && { [once]: new Date() }), status: 'CALLING', nextRetryAt: new Date(Date.now() + 900_000), callAttempt: randomUUID() }, $inc: { attemptCount: 1 } }, { new: true });
   if (!claimed) throw Object.assign(new Error('This dose is already recorded or waiting for a retry.'), { status: 409 });
   try {
-    const client = twilio(process.env.TWILIO_SID, process.env.TWILIO_AUTH_TOKEN);
-    const instructions = trial ? {
-      url: 'https://webhooks.twilio.com/v1/Voice/Template/voice_speech_recognition'
-    } : {
-      url: voiceUrl('prompt', claimed), timeLimit: 90,
-      statusCallback: voiceUrl('status', claimed), statusCallbackEvent: ['completed']
-    };
-    const call = await client.calls.create({
-      to: patient.phoneNumber, from: process.env.TWILIO_VIRTUAL_NUMBER, ...instructions
-    });
-    const update = trial ? [{ $set: {
-      lastCallSid: call.sid,
+    const sid = exotelMode() ? await placeExotelCall(patient, medication) : await placeTwilioCall(patient, claimed);
+    const update = once ? [{ $set: {
+      lastCallSid: sid,
       status: { $cond: [{ $eq: ['$status', 'CALLING'] }, 'PENDING', '$status'] },
       nextRetryAt: null
-    } }] : { lastCallSid: call.sid };
+    } }] : { lastCallSid: sid };
     await DoseLog.updateOne({ _id: claimed.id, callAttempt: claimed.callAttempt }, update);
-  } catch {
+  } catch (error) {
     await DoseLog.updateOne({ _id: claimed.id, callAttempt: claimed.callAttempt, status: 'CALLING' }, { status: 'PENDING' });
-    throw Object.assign(new Error('The call provider could not start a call.'), { status: 502 });
+    const message = exotelMode() && /^(Exotel rejected the call|Speech synthesis failed) \(HTTP \d{3}\)\.$/.test(error.message) ? error.message : 'The call provider could not start a call.';
+    throw Object.assign(new Error(message), { status: 502 });
   } finally {
     await publishDose(io, await DoseLog.findById(claimed.id));
   }
+}
+
+async function placeTwilioCall(patient, dose) {
+  const client = twilio(process.env.TWILIO_SID, process.env.TWILIO_AUTH_TOKEN);
+  const instructions = trialCalls() ? {
+    url: 'https://webhooks.twilio.com/v1/Voice/Template/voice_speech_recognition'
+  } : {
+    url: voiceUrl('prompt', dose), timeLimit: 90,
+    statusCallback: voiceUrl('status', dose), statusCallbackEvent: ['completed']
+  };
+  const call = await client.calls.create({
+    to: patient.phoneNumber, from: process.env.TWILIO_VIRTUAL_NUMBER, ...instructions
+  });
+  return call.sid;
 }
 
 export function startCallScheduler(io) {
@@ -59,15 +73,16 @@ export function startCallScheduler(io) {
       for await (const patient of Patient.find({ _id: { $in: patientIds } }).cursor()) await ensureTodayDoseLogs(patient);
       const now = new Date();
       const cutoff = new Date(now.getTime() - 90 * 60_000);
-      const trialPatients = trialCalls() ? await Patient.distinct('_id', {
-        _id: { $in: patientIds }, trialCallNumber: { $type: 'string', $ne: '' },
-        $expr: { $eq: ['$trialCallNumber', '$phoneNumber'] }
+      const field = phoneOptInField();
+      const optedIn = field ? await Patient.distinct('_id', {
+        _id: { $in: patientIds }, [field]: { $type: 'string', $ne: '' },
+        $expr: { $eq: ['$' + field, '$phoneNumber'] }
       }) : null;
       const ready = await DoseLog.find({
-        ...(trialPatients && { $and: [{ $or: [
+        ...(optedIn && { $and: [{ $or: [
           { scheduledFor: { $lt: cutoff } },
           { attemptCount: { $gte: 3 } },
-          { patientId: { $in: trialPatients }, trialCallAttemptedAt: null }
+          { patientId: { $in: optedIn }, [attemptField()]: null }
         ] }] }),
         status: { $in: ['PENDING', 'CALLING'] }, scheduledFor: { $lte: now }, patientId: { $in: patientIds },
         $or: [{ nextRetryAt: null }, { nextRetryAt: { $lte: now } }]
@@ -80,7 +95,7 @@ export function startCallScheduler(io) {
           try {
             await triggerOutboundCall(dose, io, { scheduled: true });
           } catch (error) {
-            if (error.status !== 409) console.error('Scheduled call failed', error.status || error.name);
+            if (error.status !== 409) console.error('Scheduled call failed', error.status === 502 ? error.message : error.status || error.name);
           }
         }
       }

@@ -4,11 +4,12 @@ import mongoose from 'mongoose';
 import DoseLog from '../models/DoseLog.js';
 import { confirmDose, publishDose } from '../services/doses.js';
 import { callConfigured, voiceUrl } from '../services/callScheduler.js';
+import { exotelMode } from '../services/exotelCalls.js';
 
 const router = express.Router();
 router.use(express.urlencoded({ extended: false, limit: '16kb' }));
 router.use(async (req, res, next) => {
-  if (!process.env.PUBLIC_URL || !callConfigured()) return res.sendStatus(503);
+  if (exotelMode() || !process.env.PUBLIC_URL || !callConfigured()) return res.sendStatus(503);
   const valid = twilio.validateRequest(process.env.TWILIO_AUTH_TOKEN, req.get('x-twilio-signature') || '', new URL(req.originalUrl, process.env.PUBLIC_URL).href, req.body || {});
   if (!valid) return res.sendStatus(403);
   if (!mongoose.isObjectIdOrHexString(req.query.doseId) || typeof req.query.attempt !== 'string') return res.sendStatus(400);
