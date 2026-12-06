@@ -68,7 +68,7 @@ export async function confirmDose(id, patientId, via, io, extra = {}) {
   const dose = await mongoose.connection.transaction(async session => {
     const updated = await DoseLog.findOneAndUpdate(
       { _id: id, patientId, status: { $in: ['PENDING', 'CALLING', 'MISSED'] }, ...extra },
-      { status: 'TAKEN', confirmedVia: via, confirmedAt: new Date() },
+      { status: 'TAKEN', confirmedVia: via, confirmedAt: new Date(), nextRetryAt: null, exotelKeypadUntil: null },
       { new: true, session }
     );
     if (!updated) return null;

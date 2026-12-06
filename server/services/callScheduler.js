@@ -1,15 +1,15 @@
 import twilio from 'twilio';
-import { randomUUID } from 'node:crypto';
+import { randomBytes } from 'node:crypto';
 import DoseLog from '../models/DoseLog.js';
 import Medication from '../models/Medication.js';
 import Patient from '../models/Patient.js';
 import Account from '../models/Account.js';
 import { ensureTodayDoseLogs, publishDose } from './doses.js';
-import { exotelMode, exotelConfigured, exotelNumber, placeExotelCall } from './exotelCalls.js';
+import { exotelMode, exotelConfigured, exotelKeypad, exotelNumber, exotelRetryMs, placeExotelCall } from './exotelCalls.js';
 
 export const trialCalls = () => !exotelMode() && process.env.TWILIO_CALL_MODE === 'trial-template';
 export const phoneOptInField = () => exotelMode() ? 'exotelCallNumber' : trialCalls() ? 'trialCallNumber' : null;
-const attemptField = () => exotelMode() ? 'exotelCallAttemptedAt' : trialCalls() ? 'trialCallAttemptedAt' : null;
+const attemptField = () => exotelMode() && !exotelKeypad() ? 'exotelCallAttemptedAt' : trialCalls() ? 'trialCallAttemptedAt' : null;
 export const scheduleEnabled = patient => {
   const field = phoneOptInField();
   return !field || Boolean(patient.phoneNumber && patient[field] === patient.phoneNumber);
@@ -25,14 +25,23 @@ export async function triggerOutboundCall(dose, io, { scheduled = false } = {}) 
   if (scheduled && !scheduleEnabled(patient)) return;
   if (exotelMode() && !exotelNumber(patient.phoneNumber)) throw Object.assign(new Error('Exotel requires an Indian mobile number starting with +91.'), { status: 422 });
   const once = attemptField();
+  const keypad = exotelKeypad();
+  const claimedAt = Date.now();
   const claimed = await DoseLog.findOneAndUpdate({
     ...(once && { [once]: null }),
     _id: dose.id, status: { $in: ['PENDING', 'CALLING'] }, attemptCount: { $lt: 3 },
     $or: [{ nextRetryAt: null }, { nextRetryAt: { $lte: new Date() } }]
-  }, { $set: { ...(once && { [once]: new Date() }), status: 'CALLING', nextRetryAt: new Date(Date.now() + 900_000), callAttempt: randomUUID() }, $inc: { attemptCount: 1 } }, { new: true });
+  }, { $set: {
+    ...(once && { [once]: new Date(claimedAt) }),
+    status: 'CALLING',
+    nextRetryAt: new Date(claimedAt + (keypad ? exotelRetryMs : 900_000)),
+    callAttempt: randomBytes(32).toString('hex'),
+    exotelKeypadUntil: keypad ? new Date(claimedAt + 10 * 60_000) : null,
+    lastCallSid: null
+  }, $inc: { attemptCount: 1 } }, { new: true });
   if (!claimed) throw Object.assign(new Error('This dose is already recorded or waiting for a retry.'), { status: 409 });
   try {
-    const sid = exotelMode() ? await placeExotelCall(patient, medication) : await placeTwilioCall(patient, claimed);
+    const sid = exotelMode() ? await placeExotelCall(patient, medication, claimed.callAttempt) : await placeTwilioCall(patient, claimed);
     const update = once ? [{ $set: {
       lastCallSid: sid,
       status: { $cond: [{ $eq: ['$status', 'CALLING'] }, 'PENDING', '$status'] },
@@ -74,6 +83,7 @@ export function startCallScheduler(io) {
       const now = new Date();
       const cutoff = new Date(now.getTime() - 90 * 60_000);
       const field = phoneOptInField();
+      const once = attemptField();
       const optedIn = field ? await Patient.distinct('_id', {
         _id: { $in: patientIds }, [field]: { $type: 'string', $ne: '' },
         $expr: { $eq: ['$' + field, '$phoneNumber'] }
@@ -82,7 +92,7 @@ export function startCallScheduler(io) {
         ...(optedIn && { $and: [{ $or: [
           { scheduledFor: { $lt: cutoff } },
           { attemptCount: { $gte: 3 } },
-          { patientId: { $in: optedIn }, [attemptField()]: null }
+          { patientId: { $in: optedIn }, ...(once && { [once]: null }) }
         ] }] }),
         status: { $in: ['PENDING', 'CALLING'] }, scheduledFor: { $lte: now }, patientId: { $in: patientIds },
         $or: [{ nextRetryAt: null }, { nextRetryAt: { $lte: now } }]

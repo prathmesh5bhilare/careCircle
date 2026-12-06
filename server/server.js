@@ -12,7 +12,7 @@ import api from './routes/api.js';
 import voice from './routes/voiceWebhooks.js';
 import { auth, identity } from './routes/auth.js';
 import { startCallScheduler } from './services/callScheduler.js';
-import { exotelMode, exotelConfigured, exotelRecorded, exotelGreeting, exotelAudio } from './services/exotelCalls.js';
+import { exotelMode, exotelConfigured, exotelRecorded, exotelKeypad, exotelKeypress, exotelGreeting, exotelAudio } from './services/exotelCalls.js';
 
 if ((process.env.JWT_SECRET || '').length < 32) throw new Error('Set JWT_SECRET to at least 32 characters.');
 if (process.env.NODE_ENV === 'production' && (!process.env.MONGO_URI || !process.env.CLIENT_URL)) {
@@ -43,6 +43,10 @@ app.use('/api', rateLimit({ windowMs: 60_000, limit: 240, message: { error: 'Too
 if (exotelMode() && exotelConfigured() && !exotelRecorded()) {
   app.get('/api/exotel/greeting', exotelGreeting);
   app.get('/api/exotel/audio/:token.wav', exotelAudio);
+}
+if (exotelKeypad() && exotelConfigured()) {
+  app.head('/api/exotel/keypress', (_req, res) => res.sendStatus(200));
+  app.get('/api/exotel/keypress', exotelKeypress);
 }
 app.use(express.json({ limit: '64kb' }));
 app.use('/api/auth', auth);

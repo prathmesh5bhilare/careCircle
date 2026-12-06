@@ -84,6 +84,10 @@ In Render, set `CALL_PROVIDER=exotel`, `EXOTEL_ACCOUNT_SID`, `EXOTEL_API_KEY`, `
 
 Test **Call now** on a practice dose for your own verified +91 mobile number. After the recording plays, enable `ENABLE_SCHEDULED_CALLS=true` and redeploy. Under **Medication & IVR → Regional calls**, enable automatic calls for that profile and schedule a fresh practice reminder a few minutes ahead. The scheduler requests one Exotel call per dose. Playback leaves intake pending so a caregiver can record what actually happened. Use an always-on backend for unattended calls.
 
+**To collect keypad responses**, put a **Gather** applet after **Greeting**. Record the prompt “औषध घेतले असेल तर एक दाबा. अजून घेतले नसेल तर दोन दाबा.” Configure Gather to accept one digit. Under its input-received branch, add a **Passthru** applet with `https://YOUR-RENDER-HOST/api/exotel/keypress`, followed by **Hangup**. Set the no-input branch to **Hangup**. In Render, set `PUBLIC_URL` to the HTTPS backend origin and set `EXOTEL_KEYPAD_ENABLED=true`. Leave this flag off until the updated flow is saved.
+
+Pressing **1** records the dose as taken and cancels the retry. Pressing **2** leaves the dose pending and schedules another call 30 minutes after the keypress. A call with no response leaves the next attempt due 30 minutes after dispatch. CareCircle makes at most three attempts per dose within its 90-minute reminder window, then marks an unconfirmed dose missed. Test on an opted-in practice profile and leave real doses on their prescribed schedule. [Exotel Gather setup](https://support.exotel.com/support/solutions/articles/3000084635-working-with-gather-applet)
+
 [Exotel outbound call API](https://developer.exotel.com/docs/agentstream/connect-voice-ai-flow) · [Exotel dynamic greeting](https://support.exotel.com/support/solutions/articles/48285-greeting-using-dynamic-text-or-audio-from-url) · [Azure speech synthesis](https://learn.microsoft.com/en-us/azure/ai-services/speech-service/rest-text-to-speech)
 
 ### 3. Vercel frontend

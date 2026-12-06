@@ -11,7 +11,7 @@ import DoseLog from '../models/DoseLog.js';
 import { Report, Appointment } from '../models/Clinical.js';
 import { extractPrescriptionFromImage, inferSaltsFromBrand } from '../services/ocrParser.js';
 import { trialCalls, phoneOptInField, scheduleEnabled, callConfigured, triggerOutboundCall } from '../services/callScheduler.js';
-import { exotelMode, exotelRecorded, exotelNumber } from '../services/exotelCalls.js';
+import { exotelMode, exotelRecorded, exotelKeypad, exotelNumber } from '../services/exotelCalls.js';
 import { calendarDay, confirmDose, ensureTodayDoseLogs, notify, nextScheduledCall } from '../services/doses.js';
 import { fileType, storeFile, readStoredFile, deleteStoredFile } from '../services/storage.js';
 import { authenticate, owner } from './auth.js';
@@ -89,11 +89,11 @@ router.get('/bootstrap', async (req, res) => {
   const [medications, doses, reports, appointments] = await Promise.all([
     Medication.find({ patientId: patient.id, isActive: true }),
     DoseLog.find({ patientId: patient.id })
-      .populate('medicationId', 'brandName genericSalts dosageInstruction').sort({ scheduledFor: -1 }),
+      .select('-callAttempt -exotelKeypadUntil').populate('medicationId', 'brandName genericSalts dosageInstruction').sort({ scheduledFor: -1 }),
     Report.find({ patientId: patient.id }).select('-key -storage').sort({ createdAt: -1 }),
     Appointment.find({ patientId: patient.id }).sort({ date: 1 })
   ]);
-  res.json({ family, user, patient, members, selfId:req.account.id, nextCallAt:nextScheduledCall(medications,doses,patient.timezone), medications, doses, reports, appointments, trialCalls: trialCalls() && !patient.demo, exotelCalls: exotelMode() && !patient.demo, exotelRecorded: exotelRecorded(), phoneOptInAvailable: callConfigured() && process.env.ENABLE_SCHEDULED_CALLS === 'true', callingAvailable: !patient.demo && callConfigured(), scheduledCalling: !patient.demo && scheduleEnabled(patient) && callConfigured() && process.env.ENABLE_SCHEDULED_CALLS === 'true', today: calendarDay(new Date(), patient.timezone) });
+  res.json({ family, user, patient, members, selfId:req.account.id, nextCallAt:nextScheduledCall(medications,doses,patient.timezone), medications, doses, reports, appointments, trialCalls: trialCalls() && !patient.demo, exotelCalls: exotelMode() && !patient.demo, exotelRecorded: exotelRecorded(), exotelKeypad: exotelKeypad(), phoneOptInAvailable: callConfigured() && process.env.ENABLE_SCHEDULED_CALLS === 'true', callingAvailable: !patient.demo && callConfigured(), scheduledCalling: !patient.demo && scheduleEnabled(patient) && callConfigured() && process.env.ENABLE_SCHEDULED_CALLS === 'true', today: calendarDay(new Date(), patient.timezone) });
 });
 
 router.put('/patient', memberEditor, async (req, res) => {
