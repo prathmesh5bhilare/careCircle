@@ -36,6 +36,7 @@ import Consult from './components/Consult.jsx';
 import { ProfileHome } from './components/ProfileHome.jsx';
 import { Scanner, FamilyRefills } from './components/Studio.jsx';
 import CareBot from './components/CareBot.jsx';
+import SiteFooter from './components/SiteFooter.jsx';
 import { request, sessionKey, socketUrl } from './api.js';
 import { Brand, Dialog, Field, Panel, Skeleton } from './components/Shared.jsx';
 import { PublicView } from './components/PublicViews.jsx';
@@ -487,6 +488,7 @@ function Workspace({ token, onLogout, member, onMember }) {
             </AnimatePresence>
           )}
         </main>
+        <SiteFooter />
       </div>
       {invite && (
         <Dialog title="Invite a caregiver" onClose={() => setInvite(null)}>

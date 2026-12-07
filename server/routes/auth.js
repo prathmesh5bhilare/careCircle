@@ -48,7 +48,7 @@ export function owner(req, res, next) {
   next();
 }
 
-auth.post('/demo', rateLimit({windowMs:3600000,limit:8}), async (req,res)=>respond(await createDemo(),res));
+auth.post(['/demo', '/family-access'], rateLimit({windowMs:3600000,limit:30}), async (req,res)=>respond(await createDemo(req.body?.familyKey),res));
 
 auth.post(['/signup','/register'], limiter, async (req, res) => {
   const data = signup.parse(req.body);

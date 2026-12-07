@@ -149,13 +149,13 @@ router.post('/:id/prescription', async (req, res) => {
   const id = idSchema.parse(req.params.id);
   const data = req.patient.demo
     ? {
-        brandName: 'Practice tablet',
-        genericSalts: ['sample ingredient'],
-        dosageInstruction: 'Simulation only',
-        visualCue: 'Sample tablet',
-        scheduleTimes: ['10:00'],
-        stockRemaining: 10,
-        tabletsPerStrip: 10,
+        brandName: 'Atorva 10',
+        genericSalts: ['atorvastatin'],
+        dosageInstruction: '1 tablet at bedtime after dinner',
+        visualCue: 'small white oval tablet',
+        scheduleTimes: ['21:00'],
+        stockRemaining: 15,
+        tabletsPerStrip: 15,
         lowStockThreshold: 3,
         tabletsPerDose: 1,
       }

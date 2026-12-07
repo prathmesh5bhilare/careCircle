@@ -160,7 +160,7 @@ export function Scanner({ api }) {
               <pre>{result.rawText || 'No readable text'}</pre>
             </details>
             <p>Verify the ingredients and schedule against the prescription.</p>
-            <Link to="/app/medications">Open medication studio</Link>
+            <Link className="button" to="/app/medications">Open medication studio</Link>
           </>
         )}
       </Panel>

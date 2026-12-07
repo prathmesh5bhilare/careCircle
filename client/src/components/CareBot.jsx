@@ -20,7 +20,7 @@ const actions = {
 const guides = [
   [/switch.*(aai|baba|family)|parent care|family care/i,'Choose a family mate in the context bar.','family'],
   [/consult|book.*doctor/i,'Filter by specialty, fee and language, choose the patient, then book a simulated consultation.','doctor'],
-  [/pricing|cost|price/i,'The guest workspace is free to explore. The demo specialist directory lists illustrative consultation fees in rupees.','doctor'],
+  [/pricing|cost|price/i,'Your family workspace is free to use. Our specialist directory lists transparent consultation fees in rupees.','doctor'],
   [/security|private|encrypted/i,'Your personal profile is account-scoped. Invited family caregivers share family profiles. Consultation briefs are included only when sharing is enabled.','self'],
   [/my health|personal care/i,'Open My Health to manage your own medications, reports, allergies and readings.','self'],
   [

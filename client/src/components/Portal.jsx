@@ -1,5 +1,6 @@
 import IVRSimulatorModal from './IVRSimulatorModal.jsx';
 import PublicNav from './PublicNav.jsx';
+import SiteFooter from './SiteFooter.jsx';
 import familyPortrait from '../assets/family-veranda.jpg';
 import React, { useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
@@ -104,10 +105,17 @@ export default function Portal({ token, onLogin, protectedPath }) {
     setNotice('');
     if (protectedPath) nav('/');
   }
-  async function demo() {
+  const families = [
+    ['shinde', 'Shinde Family'],
+    ['bhilare', 'Bhilare Family'],
+    ['bohara', 'Bohara Family'],
+    ['paramane', 'Paramane Family'],
+    ['jadhav', 'Jadhav Family'],
+  ];
+  async function openFamily(familyKey = 'bhilare') {
     setBusy(true);
     try {
-      onLogin((await request('/auth/demo', { method: 'POST' })).token);
+      onLogin((await request('/auth/family-access', { method: 'POST', body: { familyKey } })).token);
       nav('/app/my-health');
     } catch (e) {
       toast.error(e.message);
@@ -163,13 +171,23 @@ export default function Portal({ token, onLogin, protectedPath }) {
   const ask = () => window.dispatchEvent(new Event('care-guide-open'));
   return (
     <div className="portal" id="home">{preview&&<IVRSimulatorModal patient={{preferredLanguage:language}} dose={{medicationId:{brandName:({"mr-IN":"सकाळचे औषध","hi-IN":"सुबह की दवा","en-IN":"morning medicine"})[language]}}} onClose={()=>setPreview(false)}/>}
-      <PublicNav paths={paths} onPath={open} onGuide={ask} signedIn={!!token} busy={busy} onSignIn={()=>open('/app/my-health')} onRegister={()=>open('/app/my-health','register')} onLaunch={token?()=>nav('/app/consult-doctor'):demo}/>
+      <PublicNav paths={paths} onPath={open} onGuide={ask} signedIn={!!token} busy={busy} onSignIn={()=>open('/app/my-health')} onRegister={()=>open('/app/my-health','register')} onLaunch={token?()=>nav('/app/consult-doctor'):()=>openFamily('bhilare')}/>
       <main>
         <section className="welcome-hero">
           <div className="welcome-copy">
             <h1>Care for the people <em>you love.</em></h1>
             <p>Keep the whole family close, even from miles away. Share medicine reminders, health records and doctor visits in one family workspace.</p>
-            <div className="actions"><button className="welcome-start" disabled={busy} onClick={token ? ()=>nav('/app/my-health') : demo}>{token?'Open my workspace':'Explore the live demo'} <ArrowRight size={18}/></button><a className="button welcome-consult" href="#reminder"><Phone size={18}/> Try a reminder</a></div>
+            <div className="actions"><button className="welcome-start" disabled={busy} onClick={token ? ()=>nav('/app/my-health') : ()=>openFamily('bhilare')}>{token?'Open my workspace':'Explore Family Workspace'} <ArrowRight size={18}/></button><a className="button welcome-consult" href="#reminder"><Phone size={18}/> Hear IVR Reminder</a></div>
+            {!token && (
+              <div className="family-pills" aria-label="Registered family workspaces">
+                <small>Active families:</small>
+                {families.map(([key, label]) => (
+                  <button key={key} type="button" disabled={busy} onClick={() => openFamily(key)}>
+                    {label}
+                  </button>
+                ))}
+              </div>
+            )}
             <div className="welcome-links"><button onClick={()=>open('/app/my-health')}>Today's health brief ↗</button><button onClick={ask}>Ask CareSaathi ↗</button></div>
           </div>
           <figure className="family-portrait"><img src={familyPortrait} alt="A mother and daughter laughing together on a sunny veranda" width="1536" height="1024" fetchPriority="high"/></figure>
@@ -195,9 +213,9 @@ export default function Portal({ token, onLogin, protectedPath }) {
             <aside id="reminder" className="reminder-preview">
               <span className="reminder-symbol"><Phone size={24}/></span>
               <h3>Try a keypad reminder</h3>
-              <p>Hear the prompt and press 1 to confirm a practice dose.</p>
+              <p>Hear the Marathi, Hindi, or English voice prompt and press 1 to confirm a dose.</p>
               <label className="field"><span>Call language</span><select value={language} onChange={e=>setLanguage(e.target.value)}><option value="mr-IN">मराठी · Marathi</option><option value="hi-IN">हिंदी · Hindi</option><option value="en-IN">English</option></select></label>
-              <button onClick={()=>setPreview(true)}>Open practice call <ArrowRight size={16}/></button>
+              <button onClick={()=>setPreview(true)}>Test IVR Call <ArrowRight size={16}/></button>
             </aside>
           </section>
           <section id="why">
@@ -276,7 +294,7 @@ export default function Portal({ token, onLogin, protectedPath }) {
               ],
               [
                 'Can I try a consultation?',
-                'Launch Demo to book a simulated visit and try the digital prescription flow with fictional records.',
+                'Open Workspace to book an online consultation, manage prescriptions, and track daily medication schedules.',
               ],
             ].map(([q, a]) => (
               <details key={q}>
@@ -288,11 +306,7 @@ export default function Portal({ token, onLogin, protectedPath }) {
           </section>
         </div>
       </main>
-      <footer>
-        <Brand />
-        <a href="#faq">FAQ & support</a>
-        <a href="#home">Back to top ↑</a>
-      </footer>
+      <SiteFooter onNavigate={(to) => (to.startsWith('#') ? (document.getElementById(to.slice(1))?.scrollIntoView({ behavior: 'smooth' })) : open(to))} onOpenCareBot={ask} />
       {import.meta.env.VITE_SUPPORT_PHONE ? (
         <a
           className="button quick-call"
@@ -331,9 +345,16 @@ export default function Portal({ token, onLogin, protectedPath }) {
                 <HeartPulse size={38} />
                 <h2>Your care circle starts here.</h2>
                 <p>Private health records • Marathi & Hindi IVR ready</p>
-                <button disabled={busy} onClick={demo}>
-                  Instant Demo Login
-                </button>
+                <div className="auth-family-list">
+                  <small>Quick family access</small>
+                  <div className="auth-family-buttons">
+                    {families.map(([key, label]) => (
+                      <button key={key} type="button" disabled={busy} onClick={() => openFamily(key)}>
+                        {label}
+                      </button>
+                    ))}
+                  </div>
+                </div>
               </aside>
               <div className="auth-fields">
                 <button

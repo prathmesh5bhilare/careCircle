@@ -79,7 +79,7 @@ export default function PublicNav({ paths,onPath,onGuide,signedIn, busy, onSignI
     setExpanded(false);
     fn();
   }
-  const cta = signedIn ? 'Consult doctor' : 'Launch demo';
+  const cta = signedIn ? 'Consult doctor' : 'Open workspace';
   return <header className="site-header" ref={bar}>
     <div className="site-bar">
       <a className="site-brand" href="#home" aria-label="CareCircle home" onClick={()=>setExpanded(false)}><Brand/></a>

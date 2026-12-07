@@ -15,7 +15,11 @@ export function ProfileHome(props) {
         <Panel title="Health record">
           <p>Allergies · {p.allergies.join(', ') || 'None recorded'}</p>
           <p>BMI · {bmi || 'No reading yet'}</p>
-          <Link to="/app/vitals-labs">Log vitals or upload a report</Link>
+          <div className="actions">
+            <Link className="button" to="/app/vitals-labs">
+              Log vitals or upload a report
+            </Link>
+          </div>
         </Panel>
         <Panel title="Daily medications">
           {data.medications.map((m) => (
@@ -24,7 +28,11 @@ export function ProfileHome(props) {
             </p>
           ))}
           {!data.medications.length && <p>No active medication.</p>}
-          <Link to="/app/medications">Manage medication and calls</Link>
+          <div className="actions">
+            <Link className="button" to="/app/medications">
+              Manage medication and calls
+            </Link>
+          </div>
         </Panel>
       </div>
       <Panel title="Diagnostic reports">
@@ -33,7 +41,9 @@ export function ProfileHome(props) {
         ))}
         {!data.reports.length && <p>No diagnostic reports recorded.</p>}
         <div className="actions">
-          <Link to="/app/vitals-labs">Open lab vault</Link>
+          <Link className="button primary" to="/app/vitals-labs">
+            Open lab vault
+          </Link>
           <button onClick={() => exportIntakeCsv(data, data.doses)}>
             Download intake CSV
           </button>

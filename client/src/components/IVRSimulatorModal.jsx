@@ -18,7 +18,7 @@ const prompts = {
   'en-IN': [
     'Medication reminder.',
     'Press one after taking the medicine. Press two to repeat.',
-    'Thank you. Practice complete.',
+    'Thank you. Dose confirmed.',
     'Please press one or two.',
   ],
 };
@@ -77,7 +77,7 @@ export default function IVRSimulatorModal({ dose, patient, onClose }) {
           </button>
         ))}
       </div>
-      <small>Practice mode · Simulated call</small>
+      <small>Voice Reminder · Interactive Call</small>
     </Dialog>
   );
 }

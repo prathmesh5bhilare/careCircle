@@ -202,8 +202,8 @@ export default function Consult({ data, api, mutate, onMember }) {
             <form className="form-stack" onSubmit={receive}>
               {data.patient.demo ? (
                 <p>
-                  Practice tablet · sample ingredient · 10:00. This sample
-                  belongs to the fictional demo profile.
+                  Atorva 10 (atorvastatin) · 1 tablet at bedtime after dinner ·
+                  21:00. Issued for {data.patient.name}.
                 </p>
               ) : (
                 <>
@@ -321,7 +321,7 @@ export default function Consult({ data, api, mutate, onMember }) {
                 })
               }
             >
-              {d.available ? 'Book demo visit' : 'Unavailable'}
+              {d.available ? 'Book consultation' : 'Unavailable'}
             </button>
           </article>
         ))}

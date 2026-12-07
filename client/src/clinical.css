@@ -26,6 +26,19 @@ nav a {
 }
 a {
   color: #154eb5;
+  text-decoration: none;
+}
+.subtle-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  font-size: 0.86rem;
+  font-weight: 600;
+  color: #0f766e;
+  text-decoration: none;
+}
+.subtle-link:hover {
+  color: #09504a;
 }
 h1,
 h2,
@@ -573,3 +586,226 @@ footer {
 .reminder-preview{scroll-margin-top:100px;background:white;border:1px solid #c8dfd0;border-radius:18px;padding:1.25rem;box-shadow:0 10px 28px -20px #1c493a68}.reminder-symbol{display:inline-grid;place-items:center;background:#ffead9;color:#a3442d;width:42px;height:42px;border-radius:50%;margin-bottom:.6rem}.reminder-preview h3{font-size:1.25rem;color:#194d3d}.reminder-preview p{margin:.35rem 0 .8rem}.reminder-preview>button{margin-top:.75rem;background:#175d4c;color:white;border-radius:99px;padding-inline:1rem}
 @media(max-width:750px){.public-content #how{grid-template-columns:1fr}}
 .workspace-links-group{display:grid;gap:2px}.workspace-links-group>small{font-size:.72rem;font-weight:700;color:#476658;padding:.65rem .8rem .25rem}.sidebar nav{overflow-y:auto;min-height:0}.collapsed .sidebar .workspace-links-group>small{display:none}.collapsed .sidebar .workspace-links-group+.workspace-links-group{border-top:1px solid #dce7de;padding-top:.3rem}
+
+/* Colorful wavy gradient footer */
+.portal footer.wave-footer,
+footer.wave-footer {
+  max-width: 100%;
+  width: 100%;
+  margin: 3rem 0 0;
+  padding: 0;
+  border-top: 0;
+  display: block;
+  background: transparent;
+  color: #ffffff;
+}
+.wave-footer-crest {
+  width: 100%;
+  line-height: 0;
+  overflow: hidden;
+}
+.wave-footer-crest svg {
+  display: block;
+  width: 100%;
+  height: 88px;
+}
+.wave-footer-body {
+  position: relative;
+  overflow: hidden;
+  background: linear-gradient(108deg, #556ee6 0%, #7a58a8 46%, #b85672 78%, #d8625e 100%);
+  padding: 2rem clamp(1.25rem, 4vw, 3rem) 5.5rem;
+}
+.wave-footer-glow {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background:
+    radial-gradient(ellipse 60% 90% at 8% 105%, rgba(255, 255, 255, 0.08), transparent 65%),
+    radial-gradient(ellipse 55% 75% at 88% 110%, rgba(255, 196, 178, 0.14), transparent 60%);
+}
+.wave-footer-inner {
+  position: relative;
+  z-index: 1;
+  max-width: 1180px;
+  margin: 0 auto;
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 2rem 2.5rem;
+  align-items: start;
+}
+.wave-footer-col h3 {
+  color: #ffffff;
+  font-size: 1.05rem;
+  font-weight: 700;
+  margin: 0 0 0.85rem;
+  letter-spacing: -0.01em;
+}
+.wave-footer-subhead {
+  margin-top: 1.4rem !important;
+}
+.wave-footer-col ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 0.52rem;
+}
+.wave-footer-col li button {
+  background: transparent;
+  border: 0;
+  padding: 0;
+  min-height: 0;
+  border-radius: 0;
+  color: rgba(255, 255, 255, 0.86);
+  font-size: 0.86rem;
+  font-weight: 450;
+  text-align: left;
+  text-decoration: none;
+  justify-content: flex-start;
+  transition: color 0.15s ease, transform 0.15s ease;
+}
+.wave-footer-col li button:hover {
+  background: transparent;
+  border: 0;
+  color: #ffffff;
+  transform: translateX(2px);
+}
+.wave-footer-actions-col {
+  display: grid;
+  gap: 1.6rem;
+}
+.wave-footer-icon-group h4 {
+  margin: 0 0 0.75rem;
+  color: rgba(255, 255, 255, 0.94);
+  font-size: 0.78rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+.wave-footer-circles {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.65rem;
+}
+.wave-footer-circles button {
+  width: 38px;
+  height: 38px;
+  min-height: 38px;
+  padding: 0;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.12);
+  border: 1px solid rgba(255, 255, 255, 0.45);
+  color: #ffffff;
+  display: inline-grid;
+  place-items: center;
+  transition: background 0.16s ease, transform 0.16s ease, border-color 0.16s ease;
+}
+.wave-footer-circles button:hover {
+  background: rgba(255, 255, 255, 0.24);
+  border-color: #ffffff;
+  transform: translateY(-2px);
+}
+.wave-footer-bottom {
+  position: relative;
+  z-index: 1;
+  max-width: 1180px;
+  margin: 2.25rem auto 0;
+  padding-top: 1.15rem;
+  border-top: 1px solid rgba(255, 255, 255, 0.18);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  flex-wrap: wrap;
+  font-size: 0.82rem;
+  color: rgba(255, 255, 255, 0.84);
+}
+.wave-footer-top {
+  background: rgba(255, 255, 255, 0.14);
+  border: 1px solid rgba(255, 255, 255, 0.35);
+  color: #ffffff;
+  border-radius: 999px;
+  padding: 0.4rem 0.9rem;
+  min-height: 34px;
+  font-size: 0.8rem;
+  font-weight: 600;
+  text-decoration: none;
+}
+.wave-footer-top:hover {
+  background: rgba(255, 255, 255, 0.24);
+  border-color: #ffffff;
+}
+@media (max-width: 900px) {
+  .wave-footer-inner {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (max-width: 560px) {
+  .wave-footer-crest svg {
+    height: 54px;
+  }
+  .wave-footer-inner {
+    grid-template-columns: 1fr;
+    gap: 1.5rem;
+  }
+}
+
+.family-pills {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.45rem;
+  margin-top: 1rem;
+}
+.family-pills small {
+  font-size: 0.78rem;
+  font-weight: 650;
+  color: #356653;
+  margin-right: 0.2rem;
+}
+.family-pills button {
+  min-height: 32px;
+  padding: 0.3rem 0.75rem;
+  border-radius: 999px;
+  font-size: 0.78rem;
+  font-weight: 600;
+  background: rgba(255, 255, 255, 0.78);
+  border: 1px solid #b5d9c1;
+  color: #124e45;
+}
+.family-pills button:hover {
+  background: #124e45;
+  border-color: #124e45;
+  color: #ffffff;
+}
+.auth-family-list {
+  display: grid;
+  gap: 0.5rem;
+  width: 100%;
+  margin-top: 0.4rem;
+}
+.auth-family-list small {
+  font-size: 0.75rem;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: rgba(255, 255, 255, 0.8);
+  font-weight: 700;
+}
+.auth-family-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+}
+.auth-family-buttons button {
+  min-height: 32px;
+  padding: 0.3rem 0.7rem;
+  border-radius: 999px;
+  font-size: 0.78rem;
+  background: rgba(255, 255, 255, 0.16);
+  border: 1px solid rgba(255, 255, 255, 0.4);
+  color: #ffffff;
+}
+.auth-family-buttons button:hover {
+  background: #ffffff;
+  color: #124e45;
+}

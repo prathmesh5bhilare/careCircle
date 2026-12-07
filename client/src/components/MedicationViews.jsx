@@ -55,7 +55,7 @@ export function Overview({ data,activity=[] }) {
     ['Pulse', pulse?.pulse, 'bpm', HeartPulse, pulse]
   ];
   return <div className="stack">
-    <div className="metric-grid">{[['Adherence',stats.percent==null?'—':stats.percent+'%'],['Active salts',new Set(medications.flatMap(m=>m.genericSalts)).size],['Low-stock alerts',medications.filter(m=>m.stockRemaining<=m.lowStockThreshold).length],[patient.demo?'Next practice reminder':'Next call',(patient.demo||data.scheduledCalling)&&minutesToCall!==null?minutesToCall+' min':'Unscheduled']].map(([label,value],i)=><motion.div className="panel metric" key={label} initial={{opacity:0,y:12}} animate={{opacity:1,y:0}} transition={{delay:i*.05}}><small>{label}</small><strong>{value}</strong></motion.div>)}</div>
+    <div className="metric-grid">{[['Adherence',stats.percent==null?'—':stats.percent+'%'],['Active salts',new Set(medications.flatMap(m=>m.genericSalts)).size],['Low-stock alerts',medications.filter(m=>m.stockRemaining<=m.lowStockThreshold).length],['Next call',(patient.demo||data.scheduledCalling)&&minutesToCall!==null?minutesToCall+' min':'Unscheduled']].map(([label,value],i)=><motion.div className="panel metric" key={label} initial={{opacity:0,y:12}} animate={{opacity:1,y:0}} transition={{delay:i*.05}}><small>{label}</small><strong>{value}</strong></motion.div>)}</div>
     <div className="actions"><Link className="button" to="/app/scanner">Scan prescription</Link><Link className="button" to="/app/visits">Doctor visits</Link><Link className="button" to="/app/vitals-labs">Log vitals</Link></div>
     <div className="metric-grid">{metrics.map(([name, value, unit, Icon, reading]) => <Panel key={name} className="metric">
       <div><span className="metric-icon"><Icon size={18} /></span><span>{name}</span></div>
@@ -65,7 +65,7 @@ export function Overview({ data,activity=[] }) {
     <div className="grid-two overview-grid">
       <Panel title="Today’s adherence" action={<Link to="/app/history" className="subtle-link">View analytics <ArrowUpRight size={15} /></Link>}>
         <div className="adherence"><div className="ring svg-ring"><svg viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="45"/><motion.circle cx="50" cy="50" r="45" initial={{pathLength:0}} animate={{pathLength:(stats.percent||0)/100}}/></svg><strong>{stats.percent === null ? '—' : stats.percent + '%'}</strong></div>
-          <div><strong>{stats.taken} of {stats.eligible} due doses taken</strong><p className="muted">{doses.length} scheduled today</p><Link to="/app/medications">Open today’s schedule</Link></div></div>
+          <div><strong>{stats.taken} of {stats.eligible} due doses taken</strong><p className="muted">{doses.length} scheduled today</p><Link className="button" to="/app/medications">Open today’s schedule</Link></div></div>
       </Panel>
       <Panel title="Upcoming IVR calls">
         {upcoming.length ? <ul className="plain-list">{upcoming.map(dose => <li key={dose._id}><PhoneCall size={18} /><div><strong>{dose.medicationId?.brandName}</strong><small>{dose.nextRetryAt && dose.status !== 'CALLING' ? formatDate(dose.nextRetryAt, patient.timezone) : dose.scheduledTimeStr}</small></div><Status status={dose.status} /></li>)}</ul>
