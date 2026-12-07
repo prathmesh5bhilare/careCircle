@@ -12,6 +12,7 @@ import api from './routes/api.js';
 import voice from './routes/voiceWebhooks.js';
 import { auth, identity } from './routes/auth.js';
 import { startCallScheduler } from './services/callScheduler.js';
+import { ensureStarterFamilies } from './services/demo.js';
 import { exotelMode, exotelConfigured, exotelRecorded, exotelKeypad, exotelKeypress, exotelGreeting, exotelAudio } from './services/exotelCalls.js';
 
 if ((process.env.JWT_SECRET || '').length < 32) throw new Error('Set JWT_SECRET to at least 32 characters.');
@@ -80,6 +81,7 @@ io.on('connection', socket => {
 
 await mongoose.connect(process.env.MONGO_URI || 'mongodb://127.0.0.1:27017/carecircle?replicaSet=rs0', { serverSelectionTimeoutMS: 10000 });
 await Promise.all(Object.values(mongoose.models).map(model => model.init()));
+await ensureStarterFamilies().catch(err => console.error('Starter family seed error:', err.message));
 const scheduler = startCallScheduler(io);
 const port = process.env.PORT || 5000;
 server.listen(port, '0.0.0.0', () => console.log('CareCircle listening on port ' + port));

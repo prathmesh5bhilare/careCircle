@@ -211,17 +211,17 @@ export default function Consult({ data, api, mutate, onMember }) {
                     Transcribe a prescription already issued by your clinician.
                   </p>
                   {[
-                    ['brandName', 'Prescribed medicine'],
-                    ['salts', 'Generic salts (comma separated)'],
-                    ['dosageInstruction', 'Dose instructions'],
-                    ['visualCue', 'Spoken description'],
-                    ['times', 'Times (HH:mm, comma separated)'],
-                    ['stock', 'Tablets on hand'],
-                    ['units', 'Tablets per dose'],
-                    ['strip', 'Tablets per strip'],
-                  ].map(([name, label]) => (
+                    ['brandName', 'Prescribed medicine', 'Atorva 10'],
+                    ['salts', 'Generic salts (comma separated)', 'atorvastatin'],
+                    ['dosageInstruction', 'Dose instructions', '1 tablet at bedtime after dinner'],
+                    ['visualCue', 'Spoken description', 'small white oval tablet'],
+                    ['times', 'Times (HH:mm, comma separated)', '21:00'],
+                    ['stock', 'Tablets on hand', '15'],
+                    ['units', 'Tablets per dose', '1'],
+                    ['strip', 'Tablets per strip', '15'],
+                  ].map(([name, label, defaultVal]) => (
                     <Field key={name} label={label}>
-                      <input name={name} required />
+                      <input name={name} defaultValue={defaultVal} required />
                     </Field>
                   ))}
                   <label>

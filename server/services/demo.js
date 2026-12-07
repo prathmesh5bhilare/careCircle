@@ -1,5 +1,5 @@
 import mongoose from 'mongoose';
-import { randomUUID } from 'node:crypto';
+import bcrypt from 'bcryptjs';
 import { Appointment, Report } from '../models/Clinical.js';
 import Family from '../models/Family.js';
 import Account from '../models/Account.js';
@@ -12,6 +12,8 @@ export const FAMILY_PROFILES = {
   bhilare: {
     familyName: 'Bhilare Family',
     caregiverName: 'Prathmesh Bhilare',
+    email: 'bhilare@carecircle.in',
+    password: 'BhilareCare@2026',
     selfName: 'Prathmesh',
     selfAge: 34,
     selfBlood: 'O+',
@@ -109,6 +111,8 @@ export const FAMILY_PROFILES = {
   shinde: {
     familyName: 'Shinde Family',
     caregiverName: 'Rohan Shinde',
+    email: 'shinde@carecircle.in',
+    password: 'ShindeCare@2026',
     selfName: 'Rohan',
     selfAge: 36,
     selfBlood: 'A+',
@@ -184,6 +188,8 @@ export const FAMILY_PROFILES = {
   bohara: {
     familyName: 'Bohara Family',
     caregiverName: 'Aarav Bohara',
+    email: 'bohara@carecircle.in',
+    password: 'BoharaCare@2026',
     selfName: 'Aarav',
     selfAge: 32,
     selfBlood: 'B+',
@@ -259,6 +265,8 @@ export const FAMILY_PROFILES = {
   paramane: {
     familyName: 'Paramane Family',
     caregiverName: 'Sneha Paramane',
+    email: 'paramane@carecircle.in',
+    password: 'ParamaneCare@2026',
     selfName: 'Sneha',
     selfAge: 31,
     selfBlood: 'O-',
@@ -334,6 +342,8 @@ export const FAMILY_PROFILES = {
   jadhav: {
     familyName: 'Jadhav Family',
     caregiverName: 'Vikram Jadhav',
+    email: 'jadhav@carecircle.in',
+    password: 'JadhavCare@2026',
     selfName: 'Vikram',
     selfAge: 35,
     selfBlood: 'B+',
@@ -408,8 +418,14 @@ export const FAMILY_PROFILES = {
   },
 };
 
-export function createDemo(familyKey = 'bhilare') {
-  const profile = FAMILY_PROFILES[String(familyKey || 'bhilare').toLowerCase()] || FAMILY_PROFILES.bhilare;
+export async function createDemo(familyKey = 'bhilare') {
+  const key = String(familyKey || 'bhilare').toLowerCase();
+  const profile = FAMILY_PROFILES[key] || FAMILY_PROFILES.bhilare;
+
+  const existing = await Account.findOne({ email: profile.email });
+  if (existing) return existing;
+
+  const passwordHash = await bcrypt.hash(profile.password, 10);
 
   return mongoose.connection.transaction(async (session) => {
     const [family] = await Family.create(
@@ -422,8 +438,8 @@ export function createDemo(familyKey = 'bhilare') {
           familyId: family.id,
           role: 'OWNER',
           name: profile.caregiverName,
-          email: randomUUID() + '@carecircle.local',
-          passwordHash: randomUUID(),
+          email: profile.email,
+          passwordHash,
         },
       ],
       { session },
@@ -440,7 +456,7 @@ export function createDemo(familyKey = 'bhilare') {
           name: profile.selfName,
           age: profile.selfAge,
           bloodGroup: profile.selfBlood,
-          demo: true,
+          demo: false,
           vitals: [
             {
               bmi: 23.4,
@@ -463,7 +479,7 @@ export function createDemo(familyKey = 'bhilare') {
         [
           {
             familyId: family.id,
-            demo: true,
+            demo: false,
             name: m.name,
             relationship: m.relationship,
             age: m.age,
@@ -553,4 +569,10 @@ export function createDemo(familyKey = 'bhilare') {
 
     return account;
   });
+}
+
+export async function ensureStarterFamilies() {
+  for (const key of Object.keys(FAMILY_PROFILES)) {
+    await createDemo(key);
+  }
 }
