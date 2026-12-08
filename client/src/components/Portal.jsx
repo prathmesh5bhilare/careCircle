@@ -339,9 +339,12 @@ export default function Portal({ token, onLogin, protectedPath }) {
         return;
       }
       if (mode === 'register') {
-        if (!f.inviteCode) {
+        const code = (f.inviteCode || '').trim();
+        if (!code) {
           delete f.inviteCode;
           f.familyName = (f.name || '').trim() + ' family';
+        } else {
+          f.inviteCode = code;
         }
         const cleaned = (f.mobile || '').replace(/[\s()-]+/g, '');
         if (/^0\d{10}$/.test(cleaned)) f.mobile = '+91' + cleaned.slice(1);

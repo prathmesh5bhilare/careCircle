@@ -63,7 +63,13 @@ app.use((error, req, res, next) => {
   if (error instanceof ZodError) return res.status(400).json({ error: error.issues.map(issue => [issue.path.join('.'), issue.message].filter(Boolean).join(' ')).join('. ') });
   if (error.code === 'LIMIT_FILE_SIZE') return res.status(413).json({ error: 'Files must be 10 MB or smaller.' });
   if (error.name === 'MulterError') return res.status(400).json({ error: 'Invalid upload.' });
-  if (error.code === 11000) return res.status(409).json({ error: 'That record already exists.' });
+  if (error.code === 11000) {
+    const keys = Object.keys(error.keyPattern || error.keyValue || {});
+    if (keys.includes('email')) return res.status(409).json({ error: 'An account with this email already exists. Please sign in.' });
+    if (keys.includes('mobile')) return res.status(409).json({ error: 'An account with this mobile number already exists. Please sign in.' });
+    if (keys.includes('inviteCode')) return res.status(409).json({ error: 'Invite code conflict. Please try again.' });
+    return res.status(409).json({ error: 'That record already exists.' });
+  }
   const status = Number.isInteger(error.status) ? error.status : 500;
   if (status >= 500) console.error('Request failed', error.name, status);
   res.status(status).json({ error: status === 500 ? 'Something went wrong.' : error.message });
@@ -85,6 +91,20 @@ io.on('connection', socket => {
 });
 
 await mongoose.connect(process.env.MONGO_URI || 'mongodb://127.0.0.1:27017/carecircle?replicaSet=rs0', { serverSelectionTimeoutMS: 10000 });
+try {
+  const { default: Family } = await import('./models/Family.js');
+  const { default: Account } = await import('./models/Account.js');
+  await Family.updateMany({ inviteCode: null }, { $unset: { inviteCode: 1 } });
+  await Account.updateMany({ mobile: null }, { $unset: { mobile: 1 } });
+  const famIndexes = await Family.collection.indexes().catch(() => []);
+  const inviteIdx = famIndexes.find(i => i.key?.inviteCode && !i.sparse);
+  if (inviteIdx) await Family.collection.dropIndex(inviteIdx.name);
+  const accIndexes = await Account.collection.indexes().catch(() => []);
+  const mobileIdx = accIndexes.find(i => i.key?.mobile && !i.sparse);
+  if (mobileIdx) await Account.collection.dropIndex(mobileIdx.name);
+} catch (err) {
+  console.error('Index migration note:', err.message);
+}
 await Promise.all(Object.values(mongoose.models).map(model => model.init()));
 await ensureStarterFamilies().catch(err => console.error('Starter family seed error:', err.message));
 const scheduler = startCallScheduler(io);

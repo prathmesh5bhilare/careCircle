@@ -54,6 +54,12 @@ auth.post(['/signup','/register'], limiter, async (req, res) => {
   const data = signup.parse(req.body);
   if(req.path==='/register'&&!data.inviteCode&&!data.familyName)data.familyName=data.name+' family';
   if ((!data.inviteCode && !data.familyName) || (data.inviteCode && data.familyName)) return res.status(400).json({ error: 'Enter either a family name or an invite code.' });
+  const existingEmail = await Account.findOne({ email: data.email });
+  if (existingEmail) return res.status(409).json({ error: 'An account with this email already exists. Please sign in.' });
+  if (data.mobile) {
+    const existingMobile = await Account.findOne({ mobile: data.mobile });
+    if (existingMobile) return res.status(409).json({ error: 'An account with this mobile number already exists. Please sign in.' });
+  }
   const passwordHash = await bcrypt.hash(data.password, 12);
   const account = await mongoose.connection.transaction(async session => {
     const family = data.inviteCode
