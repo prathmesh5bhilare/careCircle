@@ -8,6 +8,7 @@ import React, {
 } from 'react';
 import {
   BrowserRouter,
+  Link,
   Navigate,
   NavLink,
   Route,
@@ -21,11 +22,13 @@ import {
   BarChart3,
   ChevronRight,
   CircleUserRound,
+  Home,
   LayoutDashboard,
   LogOut,
   Menu,
   Pill,
   ShieldPlus,
+  Sparkles,
 } from 'lucide-react';
 import { io } from 'socket.io-client';
 import { toast, Toaster } from 'sonner';
@@ -37,6 +40,7 @@ import { ProfileHome } from './components/ProfileHome.jsx';
 import { Scanner, FamilyRefills } from './components/Studio.jsx';
 import CareBot from './components/CareBot.jsx';
 import SiteFooter from './components/SiteFooter.jsx';
+import AmbientCanvas from './components/AmbientCanvas.jsx';
 import { request, sessionKey, socketUrl } from './api.js';
 import { Brand, Dialog, Field, Panel, Skeleton } from './components/Shared.jsx';
 import { PublicView } from './components/PublicViews.jsx';
@@ -260,7 +264,9 @@ function Workspace({ token, onLogout, member, onMember }) {
         >
           <Menu size={17} />
         </button>
-        <Brand />
+        <Link to="/" className="no-underline" aria-label="CareCircle home">
+          <Brand />
+        </Link>
         {nav}
         <div className="account">
           <CircleUserRound size={23} />
@@ -286,26 +292,77 @@ function Workspace({ token, onLogout, member, onMember }) {
         </Dialog>
       )}
       <div className="workspace-body">
-        <header className="topbar">
-          <button
-            className="icon-button mobile-menu"
-            aria-label="Open navigation"
-            onClick={() => setDrawer(true)}
-          >
-            <Menu />
-          </button>
-          <div className="breadcrumb">
-            <span>{data?.family.familyName || 'Family workspace'}</span>
-            <ChevronRight size={14} />
-            <strong>{active[2]}</strong>
+        <header className="sticky top-4 z-40 flex flex-wrap items-center justify-between gap-3 pb-1">
+          {/* Left Island Pill */}
+          <div className="bg-white/80 backdrop-blur-xl border border-white/70 rounded-full px-4 py-2 shadow-lg flex items-center gap-3 min-w-0">
+            <button
+              type="button"
+              className="icon-button mobile-menu"
+              aria-label="Open navigation"
+              onClick={() => setDrawer(true)}
+            >
+              <Menu size={18} />
+            </button>
+            <Link
+              to="/"
+              className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold text-[#0B3B2D] bg-emerald-950/5 hover:bg-emerald-950/10 transition-colors whitespace-nowrap"
+            >
+              <Home size={14} />
+              <span className="hidden sm:inline">Home</span>
+            </Link>
+            <span
+              aria-hidden="true"
+              className="hidden sm:block h-4 w-px bg-emerald-950/10"
+            />
+            <div className="flex items-center gap-1.5 text-sm text-[#355449] truncate">
+              <span className="hidden sm:inline truncate">
+                {data?.family.familyName || 'Family workspace'}
+              </span>
+              <ChevronRight size={14} className="hidden sm:inline flex-none" />
+              <strong className="text-[#0F2E24] font-bold truncate">
+                {active[2]}
+              </strong>
+            </div>
           </div>
-          <div className="top-actions">
-            <span className={'connection ' + (live ? 'connected' : '')}>
-              <i />
-              {live ? 'Live sync' : 'Connecting'}
+
+          {/* Right Island Pill */}
+          <div className="bg-white/80 backdrop-blur-xl border border-white/70 rounded-full p-1.5 pl-3 shadow-lg flex items-center gap-2.5 flex-none">
+            <button
+              type="button"
+              onClick={() =>
+                window.dispatchEvent(new Event('care-guide-open'))
+              }
+              className="inline-flex items-center gap-1.5 min-h-[34px] px-3 py-1 rounded-full border border-amber-600/30 bg-amber-50/60 hover:bg-amber-100/70 text-amber-900 text-xs font-semibold shadow-none transition-all whitespace-nowrap"
+            >
+              <Sparkles size={14} className="text-amber-700" />
+              <span className="hidden sm:inline">CareSaathi</span>
+            </button>
+            <span
+              aria-hidden="true"
+              className="hidden sm:block h-4 w-px bg-emerald-950/10"
+            />
+            <span
+              className={
+                'inline-flex items-center gap-1.5 text-xs font-semibold px-2.5 py-1 rounded-full ' +
+                (live
+                  ? 'bg-emerald-50 text-[#0B5D4B]'
+                  : 'bg-amber-50 text-amber-800')
+              }
+            >
+              <span
+                className={
+                  'w-2 h-2 rounded-full ' +
+                  (live ? 'bg-emerald-500' : 'bg-amber-500 animate-pulse')
+                }
+              />
+              <span className="hidden md:inline">
+                {live ? 'Live sync' : 'Connecting'}
+              </span>
             </span>
             {owner && (
               <button
+                type="button"
+                className="min-h-[34px] px-4 py-1.5 rounded-full bg-[#B44329] hover:bg-[#9A361F] text-white border-[#B44329] text-xs font-semibold shadow-sm transition-all whitespace-nowrap"
                 onClick={async () => {
                   try {
                     setInvite(await api('/auth/invite', { method: 'POST' }));
@@ -593,6 +650,7 @@ export default function App() {
   return (
     <BrowserRouter>
       <MotionConfig reducedMotion="user">
+        <AmbientCanvas />
         <Toaster theme="light" position="top-right" />
         <Routes>
           <Route

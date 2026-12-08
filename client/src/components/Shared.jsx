@@ -2,8 +2,30 @@ import React, { useEffect, useId, useRef, useState } from 'react';
 import { ClipboardList, ShieldPlus, X } from 'lucide-react';
 import QRCode from 'qrcode';
 
-export function Brand() {
-  return <div className="brand"><span className="brand-icon"><svg width="23" height="25" viewBox="0 0 24 26" fill="none" stroke="currentColor" strokeWidth="1.7" aria-hidden="true"><path d="M12 2 21 5v7c0 5-4 9-9 12-5-3-9-7-9-12V5z"/><path d="M12 17c-1.4-1.2-5-3.7-5-6a2.7 2.7 0 0 1 5-1.4 2.7 2.7 0 0 1 5 1.4c0 2.3-3.6 4.8-5 6Z"/></svg></span> CareCircle</div>;
+export function Brand({ className = '' }) {
+  return (
+    <div className={'brand ' + className}>
+      <span className="brand-icon">
+        <svg
+          width="21"
+          height="23"
+          viewBox="0 0 24 26"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="1.9"
+          aria-hidden="true"
+        >
+          <path d="M12 2 21 5v7c0 5-4 9-9 12-5-3-9-7-9-12V5z" />
+          <path
+            d="M12 17c-1.4-1.2-5-3.7-5-6a2.7 2.7 0 0 1 5-1.4 2.7 2.7 0 0 1 5 1.4c0 2.3-3.6 4.8-5 6Z"
+            fill="currentColor"
+            fillOpacity="0.22"
+          />
+        </svg>
+      </span>
+      <span className="tracking-tight font-extrabold">CareCircle</span>
+    </div>
+  );
 }
 
 export function Empty({ title, children }) {

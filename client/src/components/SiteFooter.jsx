@@ -45,14 +45,14 @@ export default function SiteFooter({ onNavigate, onOpenCareBot }) {
           <path
             d="M0,46 C220,-20 520,10 820,64 C1080,110 1280,96 1440,36"
             fill="none"
-            stroke="rgba(220, 102, 106, 0.25)"
+            stroke="rgba(167, 215, 192, 0.3)"
             strokeWidth="2"
           />
           <defs>
             <linearGradient id="careWaveGrad" x1="0%" y1="0%" x2="100%" y2="0%">
-              <stop offset="0%" stopColor="#556ee6" />
-              <stop offset="50%" stopColor="#8b5598" />
-              <stop offset="100%" stopColor="#d46063" />
+              <stop offset="0%" stopColor="#084C3E" />
+              <stop offset="52%" stopColor="#0B5D4B" />
+              <stop offset="100%" stopColor="#116E5A" />
             </linearGradient>
           </defs>
         </svg>
@@ -151,7 +151,7 @@ export default function SiteFooter({ onNavigate, onOpenCareBot }) {
                 </button>
               </li>
               <li>
-                <button type="button" onClick={() => go('/#features')}>
+                <button type="button" onClick={() => go('/#why')}>
                   Salt &amp; Allergy Guard
                 </button>
               </li>

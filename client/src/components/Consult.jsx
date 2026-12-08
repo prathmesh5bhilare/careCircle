@@ -2,6 +2,15 @@ import React, { useEffect, useState } from 'react';
 import { Video, ShieldCheck, Send, Stethoscope } from 'lucide-react';
 import { toast } from 'sonner';
 import { Panel, Field, Dialog, split } from './Shared.jsx';
+import drMeeraJoshi from '../assets/dr-meera-joshi.jpg';
+import drArjunShah from '../assets/dr-arjun-shah.jpg';
+import drNehaKulkarni from '../assets/dr-neha-kulkarni.jpg';
+
+const doctorPortraits = {
+  'Dr. Meera Joshi': drMeeraJoshi,
+  'Dr. Arjun Shah': drArjunShah,
+  'Dr. Neha Kulkarni': drNehaKulkarni,
+};
 export default function Consult({ data, api, mutate, onMember }) {
   const [directory, setDirectory] = useState([]),
     [rooms, setRooms] = useState([]),
@@ -300,31 +309,61 @@ export default function Consult({ data, api, mutate, onMember }) {
         </label>
       </Panel>
       <div className="feature-grid">
-        {filtered.map((d) => (
-          <article key={d._id}>
-            <Stethoscope />
-            <h3>{d.name}</h3>
-            <p>
-              {d.specialty} · ₹{d.fee}
-            </p>
-            <small>{d.languages.join(' · ')}</small>
-            <button
-              className="primary"
-              disabled={busy || !d.available}
-              onClick={() =>
-                action(async () => {
-                  const r = await api('/consultations', {
-                    method: 'POST',
-                    body: { doctorId: d._id, share },
-                  });
-                  setSelected(r._id);
-                })
-              }
-            >
-              {d.available ? 'Book consultation' : 'Unavailable'}
-            </button>
-          </article>
-        ))}
+        {filtered.map((d) => {
+          const portrait = doctorPortraits[d.name];
+          return (
+            <article key={d._id} className="flex flex-col justify-between gap-4">
+              <div>
+                <div className="flex items-center gap-3.5 mb-3">
+                  {portrait ? (
+                    <div className="relative flex-none">
+                      <img
+                        src={portrait}
+                        alt={d.name}
+                        className="w-16 h-16 rounded-2xl object-cover object-top border-2 border-white shadow-sm"
+                      />
+                      <span
+                        title={d.available ? 'Available' : 'Unavailable'}
+                        className={`absolute -bottom-1 -right-1 w-3.5 h-3.5 rounded-full ring-2 ring-white ${
+                          d.available ? 'bg-emerald-500' : 'bg-amber-400'
+                        }`}
+                      />
+                    </div>
+                  ) : (
+                    <span className="w-12 h-12 rounded-xl bg-emerald-100 text-[#0B5D4B] flex items-center justify-center">
+                      <Stethoscope size={22} />
+                    </span>
+                  )}
+                  <div className="min-w-0">
+                    <h3 className="m-0 text-base font-bold text-[#0F2E24]">{d.name}</h3>
+                    <span className="inline-flex items-center px-2.5 py-0.5 mt-1 rounded-full text-xs font-semibold bg-emerald-50 text-[#0B5D4B] border border-emerald-200/70">
+                      {d.specialty}
+                    </span>
+                  </div>
+                </div>
+                <p className="m-0 text-sm text-[#355449]">
+                  Consultation fee · ₹{d.fee}
+                </p>
+                <small className="text-xs text-[#355449]">{d.languages.join(' · ')}</small>
+              </div>
+              <button
+                className="primary w-full"
+                disabled={busy || !d.available}
+                onClick={() =>
+                  action(async () => {
+                    const r = await api('/consultations', {
+                      method: 'POST',
+                      body: { doctorId: d._id, share },
+                    });
+                    setSelected(r._id);
+                  })
+                }
+              >
+                {d.available ? 'Book consultation' : 'Unavailable'}
+              </button>
+            </article>
+          );
+        })}
       </div>
       {!filtered.length && <p>No specialists match these filters.</p>}
       <Panel title="Your consultation rooms">
