@@ -19,17 +19,22 @@ if ((process.env.JWT_SECRET || '').length < 32) throw new Error('Set JWT_SECRET 
 if (process.env.NODE_ENV === 'production' && (!process.env.MONGO_URI || !process.env.CLIENT_URL)) {
   throw new Error('Set MONGO_URI and CLIENT_URL in production.');
 }
-const client = new URL(process.env.CLIENT_URL || 'http://localhost:5173').origin;
+const allowedOrigins = (process.env.CLIENT_URL || 'http://localhost:5173')
+  .split(',')
+  .map((entry) => entry.trim())
+  .filter(Boolean)
+  .map((entry) => new URL(entry).origin);
+const isAllowedOrigin = (origin) => !origin || allowedOrigins.includes(origin);
 const app = express();
 const server = http.createServer(app);
 const io = new Server(server, {
-  cors: { origin: client, methods: ['GET', 'POST'] },
-  allowRequest: (req, callback) => callback(null, !req.headers.origin || req.headers.origin === client)
+  cors: { origin: allowedOrigins, methods: ['GET', 'POST'] },
+  allowRequest: (req, callback) => callback(null, isAllowedOrigin(req.headers.origin))
 });
 app.set('io', io);
 app.set('trust proxy', Number(process.env.TRUST_PROXY_HOPS || 0));
 app.use(helmet());
-app.use(cors({ origin: client }));
+app.use(cors({ origin: (origin, callback) => callback(null, isAllowedOrigin(origin)) }));
 app.use(morgan(':method :status :response-time ms'));
 app.use('/api', (req, res, next) => {
   res.set({ 'Cache-Control': 'no-store', 'X-Robots-Tag': 'noindex, nofollow' });

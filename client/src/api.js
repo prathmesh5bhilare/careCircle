@@ -13,8 +13,15 @@ export async function request(path, { method = 'GET', body, token, member, blob 
     body: multipart ? body : body === undefined ? undefined : JSON.stringify(body)
   });
   if (!result.ok) {
-    const payload = await result.json().catch(() => ({}));
-    throw Object.assign(new Error(payload.error || 'The service is temporarily unavailable.'), { status: result.status });
+    const contentType = result.headers.get('content-type') || '';
+    const payload = contentType.includes('application/json')
+      ? await result.json().catch(() => ({}))
+      : {};
+    const fallback =
+      !apiBase && import.meta.env.PROD && !contentType.includes('application/json')
+        ? 'API server is not configured for this Vercel deployment (missing VITE_API_URL).'
+        : 'The service is temporarily unavailable.';
+    throw Object.assign(new Error(payload.error || fallback), { status: result.status });
   }
   if (result.status === 204) return null;
   return blob ? result.blob() : result.json();

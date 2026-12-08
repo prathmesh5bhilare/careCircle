@@ -341,13 +341,22 @@ export default function Portal({ token, onLogin, protectedPath }) {
       if (mode === 'register') {
         if (!f.inviteCode) {
           delete f.inviteCode;
-          f.familyName = f.name + ' family';
+          f.familyName = (f.name || '').trim() + ' family';
         }
-        f.mobile = f.mobile.trim();
-        if (/^\d{10}$/.test(f.mobile)) f.mobile = '+91' + f.mobile;
+        const cleaned = (f.mobile || '').replace(/[\s()-]+/g, '');
+        if (/^0\d{10}$/.test(cleaned)) f.mobile = '+91' + cleaned.slice(1);
+        else if (/^\d{10}$/.test(cleaned)) f.mobile = '+91' + cleaned;
+        else if (/^91\d{10}$/.test(cleaned)) f.mobile = '+' + cleaned;
+        else f.mobile = cleaned;
       }
-      if (mode === 'login' && /^\d{10}$/.test(f.identifier))
-        f.identifier = '+91' + f.identifier;
+      if (mode === 'login') {
+        const cleanedId = (f.identifier || '').trim();
+        const digitsOnly = cleanedId.replace(/[\s()-]+/g, '');
+        if (/^\d{10}$/.test(digitsOnly)) f.identifier = '+91' + digitsOnly;
+        else if (/^0\d{10}$/.test(digitsOnly))
+          f.identifier = '+91' + digitsOnly.slice(1);
+        else f.identifier = cleanedId;
+      }
       const r = await request(
         '/auth/' + (mode === 'register' ? 'register' : 'login'),
         { method: 'POST', body: f },
@@ -809,6 +818,10 @@ export default function Portal({ token, onLogin, protectedPath }) {
         {/* 5. One circle for the whole family (Split Emerald Banner) */}
         <section
           id="family"
+          style={{
+            background:
+              'linear-gradient(115deg, #084C3E 0%, #0B5D4B 52%, #116E5A 100%)',
+          }}
           className="bg-gradient-to-r from-[#084C3E] via-[#0B5D4B] to-[#116E5A] rounded-3xl p-8 md:p-10 text-white shadow-[0_22px_50px_-14px_rgba(8,76,62,0.35)] grid grid-cols-1 lg:grid-cols-12 gap-8 items-center"
         >
           <div className="lg:col-span-6 space-y-4">
